@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>東京メトロ・都営地下鉄 駅ルーレット</title>
+    <style>
+      :root {
+        --bg: #f4f7fb;
+        --card: #ffffff;
+        --text: #142033;
+        --muted: #5f6b7a;
+        --line: #dce4ee;
+        --accent: #1565c0;
+        --accent-2: #0d47a1;
+        --soft: #edf4ff;
+        --shadow: 0 14px 36px rgba(20, 32, 51, 0.12);
+        --radius: 22px;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans",
+          "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+        background: linear-gradient(180deg, #f8fbff 0%, var(--bg) 100%);
+        color: var(--text);
+      }
+      .app {
+        width: min(100%, 460px);
+        margin: 0 auto;
+        padding: 18px 14px 28px;
+      }
+      .card {
+        background: var(--card);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        padding: 18px;
+        margin-bottom: 14px;
+      }
+      .header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      h1 { margin: 0; font-size: 1.4rem; }
+      .sub {
+        margin: 8px 0 0;
+        color: var(--muted);
+        font-size: 0.94rem;
+        line-height: 1.6;
+      }
+      .count {
+        white-space: nowrap;
+        background: var(--soft);
+        color: var(--accent-2);
+        border: 1px solid #d9e7ff;
+        border-radius: 999px;
+        padding: 7px 12px;
+        font-size: 0.82rem;
+        font-weight: 700;
+      }
+      .roulette {
+        margin-top: 16px;
+        background: linear-gradient(180deg, #f7faff, #eef5ff);
+        border-radius: 20px;
+        padding: 22px 16px;
+        text-align: center;
+        border: 1px solid #e2ebf7;
+      }
+      .roulette-label {
+        color: var(--muted);
+        font-size: 0.74rem;
+        letter-spacing: 0.18em;
+      }
+      .station-name {
+        margin-top: 10px;
+        min-height: 3.4em;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        font-size: clamp(1.8rem, 5vw, 2.3rem);
+        font-weight: 800;
+        line-height: 1.3;
+      }
+      .filter-box { margin-top: 14px; }
+      .filter-label {
+        color: var(--muted);
+        font-size: 0.86rem;
+        margin-bottom: 8px;
+      }
+      select {
+        width: 100%;
+        border: 1px solid #cfe0f5;
+        border-radius: 16px;
+        padding: 13px 14px;
+        background: #ffffff;
+        color: var(--text);
+        font-size: 0.96rem;
+      }
+      button {
+        width: 100%;
+        margin-top: 16px;
+        border: none;
+        border-radius: 18px;
+        padding: 15px 16px;
+        background: linear-gradient(180deg, var(--accent), var(--accent-2));
+        color: #fff;
+        font-size: 1rem;
+        font-weight: 700;
+        cursor: pointer;
+        box-shadow: 0 10px 24px rgba(21, 101, 192, 0.24);
+      }
+      button:disabled { opacity: 0.65; cursor: not-allowed; box-shadow: none; }
+      .secondary-button {
+        width: 100%;
+        margin-top: 12px;
+        border: 1px solid #cfe0f5;
+        border-radius: 18px;
+        padding: 14px 16px;
+        background: #ffffff;
+        color: var(--accent-2);
+        font-size: 0.98rem;
+        font-weight: 700;
+        cursor: pointer;
+        box-shadow: 0 6px 18px rgba(20, 32, 51, 0.06);
+      }
+      h2 { margin: 0 0 14px; font-size: 1.08rem; }
+      .station-link {
+        color: var(--accent);
+        font-size: 1.3rem;
+        font-weight: 800;
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
+      .link-note {
+        margin-top: 6px;
+        color: var(--muted);
+        font-size: 0.88rem;
+      }
+
+      .station-link-area {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .station-link-chip {
+        color: var(--accent);
+        font-size: 1.08rem;
+        font-weight: 800;
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
+      .info-box {
+        margin-top: 16px;
+        border-radius: 18px;
+        background: #f9fbfe;
+        border: 1px solid var(--line);
+        padding: 14px;
+      }
+      .row + .row {
+        margin-top: 14px;
+        padding-top: 14px;
+        border-top: 1px solid var(--line);
+      }
+      .label {
+        color: var(--muted);
+        font-size: 0.86rem;
+        margin-bottom: 8px;
+      }
+      .badges {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        border: 1px solid #d0deef;
+        border-radius: 999px;
+        padding: 6px 10px;
+        background: #fff;
+        font-size: 0.88rem;
+      }
+      .address {
+        white-space: pre-wrap;
+        line-height: 1.7;
+        font-size: 0.95rem;
+      }
+      .notice {
+        margin-top: 14px;
+        border-radius: 16px;
+        padding: 12px 13px;
+        font-size: 0.88rem;
+        line-height: 1.6;
+        background: #fff8e8;
+        border: 1px solid #f2dba2;
+        color: #6b5200;
+      }
+      .list-panel {
+        margin-top: 14px;
+        border-radius: 18px;
+        border: 1px solid var(--line);
+        background: #fbfdff;
+        overflow: hidden;
+      }
+      .list-panel[hidden] { display: none; }
+      .list-header {
+        padding: 12px 14px;
+        background: #f4f8fd;
+        border-bottom: 1px solid var(--line);
+        font-size: 0.9rem;
+        color: var(--muted);
+      }
+      .station-list {
+        max-height: 340px;
+        overflow: auto;
+      }
+      .station-item {
+        display: block;
+        width: 100%;
+        text-align: left;
+        border: none;
+        border-bottom: 1px solid #e8eef5;
+        background: transparent;
+        color: var(--text);
+        padding: 12px 14px;
+        margin: 0;
+        box-shadow: none;
+        border-radius: 0;
+      }
+      .station-item:last-child { border-bottom: none; }
+      .station-item-name {
+        font-weight: 700;
+        font-size: 0.98rem;
+      }
+      .station-item-lines {
+        margin-top: 4px;
+        font-size: 0.82rem;
+        color: var(--muted);
+        line-height: 1.5;
+      }
+      .footnote {
+        color: var(--muted);
+        font-size: 0.78rem;
+        line-height: 1.7;
+        padding: 0 4px;
+      }
+
+      .filter-actions .mini-button {
+        width: auto !important;
+        min-width: 0 !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        margin-top: 0 !important;
+        margin-left: 0 !important;
+        border: 1px solid #dce4ee !important;
+        border-radius: 999px !important;
+        padding: 5px 10px !important;
+        background: #f7f9fc !important;
+        background-image: none !important;
+        color: var(--muted) !important;
+        font-size: 0.74rem !important;
+        font-weight: 600 !important;
+        line-height: 1.2 !important;
+        box-shadow: none !important;
+        float: none !important;
+      }
+
+    
+      .multi-filter {
+        margin-top: 8px !important;
+        display: grid !important;
+        grid-template-columns: 1fr 1fr !important;
+        gap: 6px 10px !important;
+        max-height: 200px !important;
+        overflow: auto !important;
+        border: 1px solid #cfe0f5 !important;
+        border-radius: 14px !important;
+        padding: 8px 10px !important;
+        background: #ffffff !important;
+      }
+
+      .filter-check {
+        display: flex !important;
+        align-items: center !important;
+        gap: 8px !important;
+        font-size: 0.86rem !important;
+        line-height: 1.25 !important;
+        min-width: 0 !important;
+      }
+
+      .filter-check input {
+        width: 16px !important;
+        height: 16px !important;
+        margin: 0 !important;
+        flex: 0 0 auto !important;
+      }
+
+      .filter-check span {
+        display: block !important;
+        overflow-wrap: anywhere !important;
+      }
+
+      .filter-actions {
+        display: flex !important;
+        justify-content: flex-end !important;
+        align-items: center !important;
+        width: 100% !important;
+        margin-top: 8px !important;
+      }
+
+      #clearAllFiltersButton.mini-button {
+        width: auto !important;
+        min-width: 0 !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        margin: 0 !important;
+        padding: 5px 10px !important;
+        border: 1px solid #dce4ee !important;
+        border-radius: 999px !important;
+        background: #f7f9fc !important;
+        background-image: none !important;
+        color: #5f6b7a !important;
+        font-size: 0.74rem !important;
+        font-weight: 600 !important;
+        line-height: 1.2 !important;
+        box-shadow: none !important;
+      }
+
+    </style>
+  </head>
+  <body>
+    <main class="app">
+      <section class="card">
+        <div class="header">
+          <div>
+            <h1>地下鉄駅ルーレット</h1>
+            <p class="sub">東京メトロと都営地下鉄の駅を、事業者別・路線別で絞り込んでルーレットできます。</p>
+          </div>
+          <div class="count" id="countLabel">読込中</div>
+        </div>
+
+        <div class="roulette">
+          <div class="roulette-label">STATION</div>
+          <div class="station-name" id="rouletteName">渋谷</div>
+        </div>
+
+        <div class="filter-box">
+          <div class="filter-label">ルーレット対象の路線</div>
+          <div id="lineFilterList" class="multi-filter">
+            <label class="filter-check"><input type="checkbox" value="metro_all"><span>東京メトロ全路線</span></label>
+            <label class="filter-check"><input type="checkbox" value="toei_all"><span>都営地下鉄全路線</span></label>
+            <label class="filter-check"><input type="checkbox" value="銀座線"><span>銀座線</span></label>
+            <label class="filter-check"><input type="checkbox" value="丸ノ内線"><span>丸ノ内線</span></label>
+            <label class="filter-check"><input type="checkbox" value="日比谷線"><span>日比谷線</span></label>
+            <label class="filter-check"><input type="checkbox" value="東西線"><span>東西線</span></label>
+            <label class="filter-check"><input type="checkbox" value="千代田線"><span>千代田線</span></label>
+            <label class="filter-check"><input type="checkbox" value="有楽町線"><span>有楽町線</span></label>
+            <label class="filter-check"><input type="checkbox" value="半蔵門線"><span>半蔵門線</span></label>
+            <label class="filter-check"><input type="checkbox" value="南北線"><span>南北線</span></label>
+            <label class="filter-check"><input type="checkbox" value="副都心線"><span>副都心線</span></label>
+            <label class="filter-check"><input type="checkbox" value="都営浅草線"><span>都営浅草線</span></label>
+            <label class="filter-check"><input type="checkbox" value="都営三田線"><span>都営三田線</span></label>
+            <label class="filter-check"><input type="checkbox" value="都営新宿線"><span>都営新宿線</span></label>
+            <label class="filter-check"><input type="checkbox" value="都営大江戸線"><span>都営大江戸線</span></label>
+          </div>
+          <div class="filter-actions">
+            <button type="button" id="clearAllFiltersButton" class="mini-button" style="width:auto;display:inline-flex;margin-top:0;padding:5px 10px;border:1px solid #dce4ee;border-radius:999px;background:#f7f9fc;color:#5f6b7a;font-size:.74rem;font-weight:600;line-height:1.2;box-shadow:none;">選択解除</button>
+          </div>
+        </div>
+
+        <button id="spinButton">ルーレットを回す</button>
+        <button id="toggleListButton" class="secondary-button">駅一覧を表示</button>
+
+        <div id="listPanel" class="list-panel" hidden>
+          <div class="list-header" id="listHeader">駅名をタップすると、その駅の情報を表示します。</div>
+          <div id="stationList" class="station-list"></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>駅情報</h2>
+        <div id="stationLinkArea"></div>
+        <div class="link-note">公式サイトを開く</div>
+
+        <div class="info-box">
+          <div class="row">
+            <div class="label">路線</div>
+            <div class="badges" id="lineBadges"></div>
+          </div>
+          <div class="row">
+            <div class="label">Map</div>
+            <a id="mapLink" class="map-link" href="https://www.google.com/maps/search/?api=1&query=%E6%B8%8B%E8%B0%B7%E9%A7%85" target="_blank" rel="noreferrer">Googleマップで開く</a>
+          </div>
+          <div class="row">
+            <div class="label">運行情報</div>
+            <div class="operation-list" id="operationList"></div>
+          </div>
+        </div>
+
+        <div class="notice" id="noticeBox" style="display:none"></div>
+      </section>
+
+      <p class="footnote">
+        東京メトロ・都営地下鉄の駅名と路線はHTML内に保持し、公式リンクと住所は可能な範囲で公式ページから補完します。
+      </p>
+    </main>
+
+    <script>
+      const METRO_INDEX_URL = "https://www.tokyometro.jp/station/index.html";
+      const TOEI_INDEX_URL = "https://www.kotsu.metro.tokyo.jp/subway/stations/";
+      const METRO_STATUS_URL = "https://www.tokyometro.jp/index.html";
+      const TOEI_STATUS_URL = "https://www.kotsu.metro.tokyo.jp/subway/schedule/";
+      const PROXY_PREFIX = "https://r.jina.ai/http://";
+      const OPERATION_URLS = {
+        "銀座線": "https://www.tokyometro.jp/unkou/history/ginza.html",
+        "丸ノ内線": "https://www.tokyometro.jp/unkou/history/marunouchi.html",
+        "日比谷線": "https://www.tokyometro.jp/unkou/history/hibiya.html",
+        "東西線": "https://www.tokyometro.jp/unkou/history/tozai.html",
+        "千代田線": "https://www.tokyometro.jp/unkou/history/chiyoda.html",
+        "有楽町線": "https://www.tokyometro.jp/unkou/history/yurakucho.html",
+        "半蔵門線": "https://www.tokyometro.jp/unkou/history/hanzomon.html",
+        "南北線": "https://www.tokyometro.jp/unkou/history/namboku.html",
+        "副都心線": "https://www.tokyometro.jp/unkou/history/fukutoshin.html",
+        "都営浅草線": "https://www.kotsu.metro.tokyo.jp/subway/schedule/asakusa.html",
+        "都営三田線": "https://www.kotsu.metro.tokyo.jp/subway/schedule/mita.html",
+        "都営新宿線": "https://www.kotsu.metro.tokyo.jp/subway/schedule/shinjuku.html",
+        "都営大江戸線": "https://www.kotsu.metro.tokyo.jp/subway/schedule/oedo.html"
+      };
+      const STATIONS = [{"name":"一之江","lines":["都営新宿線"],"agencies":["都営地下鉄"]},{"name":"三ノ輪","lines":["日比谷線"],"agencies":["東京メトロ"]},{"name":"三田","lines":["都営浅草線","都営三田線"],"agencies":["都営地下鉄"]},{"name":"三越前","lines":["銀座線","半蔵門線"],"agencies":["東京メトロ"]},{"name":"上野","lines":["銀座線","日比谷線"],"agencies":["東京メトロ"]},{"name":"上野広小路","lines":["銀座線"],"agencies":["東京メトロ"]},{"name":"上野御徒町","lines":["都営大江戸線"],"agencies":["都営地下鉄"]},{"name":"両国","lines":["都営大江戸線"],"agencies":["都営地下鉄"]},{"name":"中井","lines":["都営大江戸線"],"agencies":["都営地下鉄"]},{"name":"中延","lines":["都営浅草線"],"agencies":["都営地下鉄"]},{"name":"中目黒","lines":["日比谷線"],"agencies":["東京メトロ"]},{"name":"中野","lines":["東西線"],"agencies":["東京メトロ"]},{"name":"中野坂上","lines":["丸ノ内線","都営大江戸線"],"agencies":["東京メトロ","都営地下鉄"]},{"name":"中野富士見町","lines":["丸ノ内線"],"agencies":["東京メトロ"]},{"name":"中野新橋","lines":["丸ノ内線"],"agencies":["東京メトロ"]},{"name":"乃木坂","lines":["千代田線"],"agencies":["東京メトロ"]},{"name":"九段下","lines":["東西線","半蔵門線","都営新宿線"],"agencies":["東京メトロ","都営地下鉄"]},{"name":"二重橋前〈丸の内〉","lines":["千代田線"],"agencies":["東京メトロ"]},{"name":"五反田","lines":["都営浅草線"],"agencies":["都営地下鉄"]},{"name":"京橋","lines":["銀座線"],"agencies":["東京メトロ"]},{"name":"人形町","lines":["日比谷線","都営浅草線"],"agencies":["東京メトロ","都営地下鉄"]},{"name":"代々木","lines":["都営大江戸線"],"agencies":["都営地下鉄"]},{"name":"代々木上原","lines":["千代田線"],"agencies":["東京メトロ"]},{"name":"代々木公園","lines":["千代田線"],"agencies":["東京メトロ"]},{"name":"仲御徒町","lines":["日比谷線"],"agencies":["東京メトロ"]},{"name":"住吉","lines":["半蔵門線","都営新宿線"],"agencies":["東京メトロ","都営地下鉄"]},{"name":"光が丘","lines":["都営大江戸線"],"agencies":["都営地下鉄"]},{"name":"入谷","lines":["日比谷線"],"agencies":["東京メトロ"]},{"name":"八丁堀","lines":["日比谷線"],"agencies":["東京メトロ"]},{"name":"六本木","lines":["日比谷線","都営大江戸線"],"agencies":["東京メトロ","都営地下鉄"]},{"name":"六本木一丁目","lines":["南北線"],"agencies":["東京メトロ"]},{"name":"内幸町","lines":["都営三田線"],"agencies":["都営地下鉄"]},{"name":"勝どき","lines":["都営大江戸線"],"agencies":["都営地下鉄"]},{"name":"北千住","lines":["日比谷線","千代田線"],"agencies":["東京メトロ"]},{"name":"北参道","lines":["副都心線"],"agencies":["東京メトロ"]},{"name":"北綾瀬","lines":["千代田線"],"agencies":["東京メトロ"]},{"name":"千川","lines":["有楽町線","副都心線"],"agencies":["東京メトロ"]},{"name":"千石","lines":["都営三田線"],"agencies":["都営地下鉄"]},{"name":"千駄木","lines":["千代田線"],"agencies":["東京メトロ"]},{"name":"半蔵門","lines":["半蔵門線"],"agencies":["東京メトロ"]},{"name":"南千住","lines":["日比谷線"],"agencies":["東京メトロ"]},{"name":"南砂町","lines":["東西線"],"agencies":["東京メトロ"]},{"name":"南行徳","lines":["東西線"],"agencies":["東京メトロ"]},{"name":"南阿佐ケ谷","lines":["丸ノ内線"],"agencies":["東京メトロ"]},{"name":"原木中山","lines":["東西線"],"agencies":["東京メトロ"]},{"name":"和光市","lines":["有楽町線","副都心線"],"agencies":["東京メトロ"]},{"name":"四ツ谷","lines":["丸ノ内線","南北線"],"agencies":["東京メトロ"]},{"name":"四谷三丁目","lines":["丸ノ内線"],"agencies":["東京メトロ"]},{"name":"国会議事堂前","lines":["丸ノ内線","千代田線"],"agencies":["東京メトロ"]},{"name":"国立競技場","lines":["都営大江戸線"],"agencies":["都営地下鉄"]},{"name":"地下鉄成増","lines":["有楽町線","副都心線"],"agencies":["東京メトロ"]},{"name":"地下鉄赤塚","lines":["有楽町線","副都心線"],"agencies":["東京メトロ"]},{"name":"外苑前","lines":["銀座線"],"agencies":["東京メトロ"]},{"name":"大島","lines":["都営新宿線"],"agencies":["都営地下鉄"]},{"name":"大手町","lines":["丸ノ内線","東西線","千代田線","半蔵門線","都営三田線"],"agencies":["東京メトロ","都営地下鉄"]},{"name":"大門","lines":["都営浅草線","都営大江戸線"],"agencies":["都営地下鉄"]},{"name":"妙典","lines":["東西線"],"agencies":["東京メトロ"]},{"name":"宝町","lines":["都営浅草線"],"agencies":["都営地下鉄"]},{"name":"小伝馬町","lines":["日比谷線"],"agencies":["東京メトロ"]},{"name":"小川町","lines":["都営新宿線"],"agencies":["都営地下鉄"]},{"name":"小竹向原","lines":["有楽町線","副都心線"],"agencies":["東京メトロ"]},{"name":"岩本町","lines":["都営新宿線"],"agencies":["都営地下鉄"]},{"name":"巣鴨","lines":["都営三田線"],"agencies":["都営地下鉄"]},{"name":"市ケ谷","lines":["有楽町線","南北線","都営新宿線"],"agencies":["東京メトロ","都営地下鉄"]},{"name":"平和台","lines":["有楽町線","副都心線"],"agencies":["東京メトロ"]},{"name":"広尾","lines":["日比谷線"],"agencies":["東京メトロ"]},{"name":"後楽園","lines":["丸ノ内線","南北線"],"agencies":["東京メトロ"]},{"name":"御成門","lines":["都営三田線"],"agencies":["都営地下鉄"]},{"name":"御茶ノ水","lines":["丸ノ内線"],"agencies":["東京メトロ"]},{"name":"志村三丁目","lines":["都営三田線"],"agencies":["都営地下鉄"]},{"name":"志村坂上","lines":["都営三田線"],"agencies":["都営地下鉄"]},{"name":"志茂","lines":["南北線"],"agencies":["東京メトロ"]},{"name":"恵比寿","lines":["日比谷線"],"agencies":["東京メトロ"]},{"name":"戸越","lines":["都営浅草線"],"agencies":["都営地下鉄"]},{"name":"押上〈スカイツリー前〉","lines":["半蔵門線","都営浅草線"],"agencies":["東京メトロ","都営地下鉄"]},{"name":"新中野","lines":["丸ノ内線"],"agencies":["東京メトロ"]},{"name":"新大塚","lines":["丸ノ内線"],"agencies":["東京メトロ"]},{"name":"新宿","lines":["丸ノ内線","都営新宿線","都営大江戸線"],"agencies":["東京メトロ","都営地下鉄"]},{"name":"新宿三丁目","lines":["丸ノ内線","副都心線","都営新宿線"],"agencies":["東京メトロ","都営地下鉄"]},{"name":"新宿御苑前","lines":["丸ノ内線"],"agencies":["東京メトロ"]},{"name":"新宿西口","lines":["都営大江戸線"],"agencies":["都営地下鉄"]},{"name":"新富町","lines":["有楽町線"],"agencies":["東京メトロ"]},{"name":"新御徒町","lines":["都営大江戸線"],"agencies":["都営地下鉄"]},{"name":"新御茶ノ水","lines":["千代田線"],"agencies":["東京メトロ"]},{"name":"新木場","lines":["有楽町線"],"agencies":["東京メトロ"]},{"name":"新板橋","lines":["都営三田線"],"agencies":["都営地下鉄"]},{"name":"新橋","lines":["銀座線","都営浅草線"],"agencies":["東京メトロ","都営地下鉄"]},{"name":"新江古田","lines":["都営大江戸線"],"agencies":["都営地下鉄"]},{"name":"新高円寺","lines":["丸ノ内線"],"agencies":["東京メトロ"]},{"name":"新高島平","lines":["都営三田線"],"agencies":["都営地下鉄"]},{"name":"方南町","lines":["丸ノ内線"],"agencies":["東京メトロ"]},{"name":"日本橋","lines":["銀座線","東西線","都営浅草線"],"agencies":["東京メトロ","都営地下鉄"]},{"name":"日比谷","lines":["日比谷線","千代田線","都営三田線"],"agencies":["東京メトロ","都営地下鉄"]},{"name":"早稲田","lines":["東西線"],"agencies":["東京メトロ"]},{"name":"明治神宮前〈原宿〉","lines":["千代田線","副都心線"],"agencies":["東京メトロ"]},{"name":"春日","lines":["都営三田線","都営大江戸線"],"agencies":["都営地下鉄"]},{"name":"曙橋","lines":["都営新宿線"],"agencies":["都営地下鉄"]},{"name":"月島","lines":["有楽町線","都営大江戸線"],"agencies":["東京メトロ","都営地下鉄"]},{"name":"有楽町","lines":["有楽町線"],"agencies":["東京メトロ"]},{"name":"木場","lines":["東西線"],"agencies":["東京メトロ"]},{"name":"末広町","lines":["銀座線"],"agencies":["東京メトロ"]},{"name":"本八幡","lines":["都営新宿線"],"agencies":["都営地下鉄"]},{"name":"本所吾妻橋","lines":["都営浅草線"],"agencies":["都営地下鉄"]},{"name":"本蓮沼","lines":["都営三田線"],"agencies":["都営地下鉄"]},{"name":"本郷三丁目","lines":["丸ノ内線","都営大江戸線"],"agencies":["東京メトロ","都営地下鉄"]},{"name":"本駒込","lines":["南北線"],"agencies":["東京メトロ"]},{"name":"東中野","lines":["都営大江戸線"],"agencies":["都営地下鉄"]},{"name":"東京","lines":["丸ノ内線"],"agencies":["東京メトロ"]},{"name":"東大前","lines":["南北線"],"agencies":["東京メトロ"]},{"name":"東大島","lines":["都営新宿線"],"agencies":["都営地下鉄"]},{"name":"東新宿","lines":["副都心線","都営大江戸線"],"agencies":["東京メトロ","都営地下鉄"]},{"name":"東日本橋","lines":["都営浅草線"],"agencies":["都営地下鉄"]},{"name":"東池袋","lines":["有楽町線"],"agencies":["東京メトロ"]},{"name":"東銀座","lines":["日比谷線","都営浅草線"],"agencies":["東京メトロ","都営地下鉄"]},{"name":"東陽町","lines":["東西線"],"agencies":["東京メトロ"]},{"name":"東高円寺","lines":["丸ノ内線"],"agencies":["東京メトロ"]},{"name":"板橋区役所前","lines":["都営三田線"],"agencies":["都営地下鉄"]},{"name":"板橋本町","lines":["都営三田線"],"agencies":["都営地下鉄"]},{"name":"根津","lines":["千代田線"],"agencies":["東京メトロ"]},{"name":"桜田門","lines":["有楽町線"],"agencies":["東京メトロ"]},{"name":"森下","lines":["都営新宿線","都営大江戸線"],"agencies":["都営地下鉄"]},{"name":"水天宮前","lines":["半蔵門線"],"agencies":["東京メトロ"]},{"name":"水道橋","lines":["都営三田線"],"agencies":["都営地下鉄"]},{"name":"氷川台","lines":["有楽町線","副都心線"],"agencies":["東京メトロ"]},{"name":"永田町","lines":["有楽町線","半蔵門線","南北線"],"agencies":["東京メトロ"]},{"name":"汐留","lines":["都営大江戸線"],"agencies":["都営地下鉄"]},{"name":"江戸川橋","lines":["有楽町線"],"agencies":["東京メトロ"]},{"name":"池袋","lines":["丸ノ内線","有楽町線","副都心線"],"agencies":["東京メトロ"]},{"name":"泉岳寺","lines":["都営浅草線"],"agencies":["都営地下鉄"]},{"name":"浅草","lines":["銀座線","都営浅草線"],"agencies":["東京メトロ","都営地下鉄"]},{"name":"浅草橋","lines":["都営浅草線"],"agencies":["都営地下鉄"]},{"name":"浜町","lines":["都営新宿線"],"agencies":["都営地下鉄"]},{"name":"浦安","lines":["東西線"],"agencies":["東京メトロ"]},{"name":"淡路町","lines":["丸ノ内線"],"agencies":["東京メトロ"]},{"name":"清澄白河","lines":["半蔵門線","都営大江戸線"],"agencies":["東京メトロ","都営地下鉄"]},{"name":"渋谷","lines":["銀座線","半蔵門線","副都心線"],"agencies":["東京メトロ"]},{"name":"湯島","lines":["千代田線"],"agencies":["東京メトロ"]},{"name":"溜池山王","lines":["銀座線","南北線"],"agencies":["東京メトロ"]},{"name":"牛込柳町","lines":["都営大江戸線"],"agencies":["都営地下鉄"]},{"name":"牛込神楽坂","lines":["都営大江戸線"],"agencies":["都営地下鉄"]},{"name":"王子","lines":["南北線"],"agencies":["東京メトロ"]},{"name":"王子神谷","lines":["南北線"],"agencies":["東京メトロ"]},{"name":"瑞江","lines":["都営新宿線"],"agencies":["都営地下鉄"]},{"name":"田原町","lines":["銀座線"],"agencies":["東京メトロ"]},{"name":"町屋","lines":["千代田線"],"agencies":["東京メトロ"]},{"name":"白山","lines":["都営三田線"],"agencies":["都営地下鉄"]},{"name":"白金台","lines":["南北線","都営三田線"],"agencies":["東京メトロ","都営地下鉄"]},{"name":"白金高輪","lines":["南北線","都営三田線"],"agencies":["東京メトロ","都営地下鉄"]},{"name":"目黒","lines":["南北線","都営三田線"],"agencies":["東京メトロ","都営地下鉄"]},{"name":"神保町","lines":["半蔵門線","都営三田線","都営新宿線"],"agencies":["東京メトロ","都営地下鉄"]},{"name":"神楽坂","lines":["東西線"],"agencies":["東京メトロ"]},{"name":"神田","lines":["銀座線"],"agencies":["東京メトロ"]},{"name":"神谷町","lines":["日比谷線"],"agencies":["東京メトロ"]},{"name":"秋葉原","lines":["日比谷線"],"agencies":["東京メトロ"]},{"name":"稲荷町","lines":["銀座線"],"agencies":["東京メトロ"]},{"name":"竹橋","lines":["東西線"],"agencies":["東京メトロ"]},{"name":"築地","lines":["日比谷線"],"agencies":["東京メトロ"]},{"name":"築地市場","lines":["都営大江戸線"],"agencies":["都営地下鉄"]},{"name":"篠崎","lines":["都営新宿線"],"agencies":["都営地下鉄"]},{"name":"綾瀬","lines":["千代田線"],"agencies":["東京メトロ"]},{"name":"練馬","lines":["都営大江戸線"],"agencies":["都営地下鉄"]},{"name":"練馬春日町","lines":["都営大江戸線"],"agencies":["都営地下鉄"]},{"name":"船堀","lines":["都営新宿線"],"agencies":["都営地下鉄"]},{"name":"芝公園","lines":["都営三田線"],"agencies":["都営地下鉄"]},{"name":"若松河田","lines":["都営大江戸線"],"agencies":["都営地下鉄"]},{"name":"茅場町","lines":["日比谷線","東西線"],"agencies":["東京メトロ"]},{"name":"茗荷谷","lines":["丸ノ内線"],"agencies":["東京メトロ"]},{"name":"荻窪","lines":["丸ノ内線"],"agencies":["東京メトロ"]},{"name":"菊川","lines":["都営新宿線"],"agencies":["都営地下鉄"]},{"name":"落合","lines":["東西線"],"agencies":["東京メトロ"]},{"name":"落合南長崎","lines":["都営大江戸線"],"agencies":["都営地下鉄"]},{"name":"葛西","lines":["東西線"],"agencies":["東京メトロ"]},{"name":"蓮根","lines":["都営三田線"],"agencies":["都営地下鉄"]},{"name":"蔵前","lines":["都営浅草線","都営大江戸線"],"agencies":["都営地下鉄"]},{"name":"虎ノ門","lines":["銀座線"],"agencies":["東京メトロ"]},{"name":"虎ノ門ヒルズ","lines":["日比谷線"],"agencies":["東京メトロ"]},{"name":"行徳","lines":["東西線"],"agencies":["東京メトロ"]},{"name":"表参道","lines":["銀座線","千代田線","半蔵門線"],"agencies":["東京メトロ"]},{"name":"西ケ原","lines":["南北線"],"agencies":["東京メトロ"]},{"name":"西台","lines":["都営三田線"],"agencies":["都営地下鉄"]},{"name":"西大島","lines":["都営新宿線"],"agencies":["都営地下鉄"]},{"name":"西巣鴨","lines":["都営三田線"],"agencies":["都営地下鉄"]},{"name":"西新宿","lines":["丸ノ内線"],"agencies":["東京メトロ"]},{"name":"西新宿五丁目","lines":["都営大江戸線"],"agencies":["都営地下鉄"]},{"name":"西日暮里","lines":["千代田線"],"agencies":["東京メトロ"]},{"name":"西早稲田","lines":["副都心線"],"agencies":["東京メトロ"]},{"name":"西船橋","lines":["東西線"],"agencies":["東京メトロ"]},{"name":"西葛西","lines":["東西線"],"agencies":["東京メトロ"]},{"name":"西馬込","lines":["都営浅草線"],"agencies":["都営地下鉄"]},{"name":"西高島平","lines":["都営三田線"],"agencies":["都営地下鉄"]},{"name":"要町","lines":["有楽町線","副都心線"],"agencies":["東京メトロ"]},{"name":"護国寺","lines":["有楽町線"],"agencies":["東京メトロ"]},{"name":"豊島園","lines":["都営大江戸線"],"agencies":["都営地下鉄"]},{"name":"豊洲","lines":["有楽町線"],"agencies":["東京メトロ"]},{"name":"赤坂","lines":["千代田線"],"agencies":["東京メトロ"]},{"name":"赤坂見附","lines":["銀座線","丸ノ内線"],"agencies":["東京メトロ"]},{"name":"赤羽岩淵","lines":["南北線"],"agencies":["東京メトロ"]},{"name":"赤羽橋","lines":["都営大江戸線"],"agencies":["都営地下鉄"]},{"name":"辰巳","lines":["有楽町線"],"agencies":["東京メトロ"]},{"name":"都庁前","lines":["都営大江戸線"],"agencies":["都営地下鉄"]},{"name":"銀座","lines":["銀座線","丸ノ内線","日比谷線"],"agencies":["東京メトロ"]},{"name":"銀座一丁目","lines":["有楽町線"],"agencies":["東京メトロ"]},{"name":"錦糸町","lines":["半蔵門線"],"agencies":["東京メトロ"]},{"name":"門前仲町","lines":["東西線","都営大江戸線"],"agencies":["東京メトロ","都営地下鉄"]},{"name":"雑司が谷","lines":["副都心線"],"agencies":["東京メトロ"]},{"name":"霞ケ関","lines":["丸ノ内線","日比谷線","千代田線"],"agencies":["東京メトロ"]},{"name":"青山一丁目","lines":["銀座線","半蔵門線","都営大江戸線"],"agencies":["東京メトロ","都営地下鉄"]},{"name":"飯田橋","lines":["東西線","有楽町線","南北線","都営大江戸線"],"agencies":["東京メトロ","都営地下鉄"]},{"name":"馬喰横山","lines":["都営新宿線"],"agencies":["都営地下鉄"]},{"name":"馬込","lines":["都営浅草線"],"agencies":["都営地下鉄"]},{"name":"駒込","lines":["南北線"],"agencies":["東京メトロ"]},{"name":"高島平","lines":["都営三田線"],"agencies":["都営地下鉄"]},{"name":"高田馬場","lines":["東西線"],"agencies":["東京メトロ"]},{"name":"高輪台","lines":["都営浅草線"],"agencies":["都営地下鉄"]},{"name":"麴町","lines":["有楽町線"],"agencies":["東京メトロ"]},{"name":"麻布十番","lines":["南北線","都営大江戸線"],"agencies":["東京メトロ","都営地下鉄"]}];
+      const EMBEDDED_TOEI_URL_MAP = {"青山一丁目":"https://www.kotsu.metro.tokyo.jp/subway/stations/aoyama-itchome.html","赤羽橋":"https://www.kotsu.metro.tokyo.jp/subway/stations/akabanebashi.html","曙橋":"https://www.kotsu.metro.tokyo.jp/subway/stations/akebonobashi.html","浅草":"https://www.kotsu.metro.tokyo.jp/subway/stations/asakusa.html","浅草橋":"https://www.kotsu.metro.tokyo.jp/subway/stations/asakusabashi.html","麻布十番":"https://www.kotsu.metro.tokyo.jp/subway/stations/azabu-juban.html","飯田橋":"https://www.kotsu.metro.tokyo.jp/subway/stations/iidabashi.html","板橋区役所前":"https://www.kotsu.metro.tokyo.jp/subway/stations/itabashi-kuyakushomae.html","板橋本町":"https://www.kotsu.metro.tokyo.jp/subway/stations/itabashihoncho.html","市ケ谷":"https://www.kotsu.metro.tokyo.jp/subway/stations/ichigaya.html","一ノ江":"https://www.kotsu.metro.tokyo.jp/subway/stations/ichinoe.html","岩本町":"https://www.kotsu.metro.tokyo.jp/subway/stations/iwamotocho.html","上野御徒町":"https://www.kotsu.metro.tokyo.jp/subway/stations/ueno-okachimachi.html","内幸町":"https://www.kotsu.metro.tokyo.jp/subway/stations/uchisaiwaicho.html","大手町":"https://www.kotsu.metro.tokyo.jp/subway/stations/otemachi.html","小川町":"https://www.kotsu.metro.tokyo.jp/subway/stations/ogawamachi.html","牛込神楽坂":"https://www.kotsu.metro.tokyo.jp/subway/stations/ushigome-kagurazaka.html","牛込柳町":"https://www.kotsu.metro.tokyo.jp/subway/stations/ushigome-yanagicho.html","大島":"https://www.kotsu.metro.tokyo.jp/subway/stations/ojima.html","押上":"https://www.kotsu.metro.tokyo.jp/subway/stations/oshiage.html","落合南長崎":"https://www.kotsu.metro.tokyo.jp/subway/stations/ochiai-minami-nagasaki.html","御成門":"https://www.kotsu.metro.tokyo.jp/subway/stations/onarimon.html","春日":"https://www.kotsu.metro.tokyo.jp/subway/stations/kasuga.html","勝":"https://www.kotsu.metro.tokyo.jp/subway/stations/kachidoki.html","菊川":"https://www.kotsu.metro.tokyo.jp/subway/stations/kikukawa.html","清澄白河":"https://www.kotsu.metro.tokyo.jp/subway/stations/kiyosumi-shirakawa.html","九段下":"https://www.kotsu.metro.tokyo.jp/subway/stations/kudanshita.html","蔵前":"https://www.kotsu.metro.tokyo.jp/subway/stations/kuramae.html","国立競技場":"https://www.kotsu.metro.tokyo.jp/subway/stations/kokuritsu-kyogijo.html","五反田":"https://www.kotsu.metro.tokyo.jp/subway/stations/gotanda.html","汐留":"https://www.kotsu.metro.tokyo.jp/subway/stations/shiodome.html","篠崎":"https://www.kotsu.metro.tokyo.jp/subway/stations/shinozaki.html","志村坂上":"https://www.kotsu.metro.tokyo.jp/subway/stations/shimura-sakaue.html","志村三丁目":"https://www.kotsu.metro.tokyo.jp/subway/stations/shimura-sanchome.html","芝公園":"https://www.kotsu.metro.tokyo.jp/subway/stations/shibakoen.html","白金台":"https://www.kotsu.metro.tokyo.jp/subway/stations/shirokanedai.html","白金高輪":"https://www.kotsu.metro.tokyo.jp/subway/stations/shirokane-takanawa.html","新板橋":"https://www.kotsu.metro.tokyo.jp/subway/stations/shin-itabashi.html","新御徒町":"https://www.kotsu.metro.tokyo.jp/subway/stations/shin-okachimachi.html","新江古田":"https://www.kotsu.metro.tokyo.jp/subway/stations/shin-egota.html","新高島平":"https://www.kotsu.metro.tokyo.jp/subway/stations/shin-takashimadaira.html","新宿":"https://www.kotsu.metro.tokyo.jp/subway/stations/shinjuku.html","新宿三丁目":"https://www.kotsu.metro.tokyo.jp/subway/stations/shinjuku-sanchome.html","新宿西口":"https://www.kotsu.metro.tokyo.jp/subway/stations/shinjuku-nishiguchi.html","新橋":"https://www.kotsu.metro.tokyo.jp/subway/stations/shimbashi.html","神保町":"https://www.kotsu.metro.tokyo.jp/subway/stations/jimbocho.html","水道橋":"https://www.kotsu.metro.tokyo.jp/subway/stations/suidobashi.html","巣鴨":"https://www.kotsu.metro.tokyo.jp/subway/stations/sugamo.html","住吉":"https://www.kotsu.metro.tokyo.jp/subway/stations/sumiyoshi.html","泉岳寺":"https://www.kotsu.metro.tokyo.jp/subway/stations/sengakuji.html","千石":"https://www.kotsu.metro.tokyo.jp/subway/stations/sengoku.html","大門":"https://www.kotsu.metro.tokyo.jp/subway/stations/daimon.html","高島平":"https://www.kotsu.metro.tokyo.jp/subway/stations/takashimadaira.html","高輪台":"https://www.kotsu.metro.tokyo.jp/subway/stations/takanawadai.html","宝町":"https://www.kotsu.metro.tokyo.jp/subway/stations/takaracho.html","月島":"https://www.kotsu.metro.tokyo.jp/subway/stations/tsukishima.html","築地市場":"https://www.kotsu.metro.tokyo.jp/subway/stations/tsukijishijo.html","戸越":"https://www.kotsu.metro.tokyo.jp/subway/stations/togoshi.html","豊島園":"https://www.kotsu.metro.tokyo.jp/subway/stations/toshimaen.html","都庁前":"https://www.kotsu.metro.tokyo.jp/subway/stations/tochomae.html","中井":"https://www.kotsu.metro.tokyo.jp/subway/stations/nakai.html","中野坂上":"https://www.kotsu.metro.tokyo.jp/subway/stations/nakano-sakaue.html","中延":"https://www.kotsu.metro.tokyo.jp/subway/stations/nakanobu.html","西大島":"https://www.kotsu.metro.tokyo.jp/subway/stations/nishi-ojima.html","西新宿五丁目":"https://www.kotsu.metro.tokyo.jp/subway/stations/nishi-shinjuku-gochome.html","西巣鴨":"https://www.kotsu.metro.tokyo.jp/subway/stations/nishi-sugamo.html","西台":"https://www.kotsu.metro.tokyo.jp/subway/stations/nishidai.html","西高島平":"https://www.kotsu.metro.tokyo.jp/subway/stations/nishi-takashimadaira.html","西馬込":"https://www.kotsu.metro.tokyo.jp/subway/stations/nishi-magome.html","日本橋":"https://www.kotsu.metro.tokyo.jp/subway/stations/nihombashi.html","人形町":"https://www.kotsu.metro.tokyo.jp/subway/stations/ningyocho.html","練馬":"https://www.kotsu.metro.tokyo.jp/subway/stations/nerima.html","練馬春日町":"https://www.kotsu.metro.tokyo.jp/subway/stations/nerima-kasugacho.html","白山":"https://www.kotsu.metro.tokyo.jp/subway/stations/hakusan.html","馬喰横山":"https://www.kotsu.metro.tokyo.jp/subway/stations/bakuro-yokoyama.html","蓮根":"https://www.kotsu.metro.tokyo.jp/subway/stations/hasune.html","浜町":"https://www.kotsu.metro.tokyo.jp/subway/stations/hamacho.html","東銀座":"https://www.kotsu.metro.tokyo.jp/subway/stations/higashi-ginza.html","東新宿":"https://www.kotsu.metro.tokyo.jp/subway/stations/higashi-shinjuku.html","東大島":"https://www.kotsu.metro.tokyo.jp/subway/stations/higashi-ojima.html","東中野":"https://www.kotsu.metro.tokyo.jp/subway/stations/higashi-nakano.html","東日本橋":"https://www.kotsu.metro.tokyo.jp/subway/stations/higashi-nihombashi.html","光が丘":"https://www.kotsu.metro.tokyo.jp/subway/stations/hikarigaoka.html","日比谷":"https://www.kotsu.metro.tokyo.jp/subway/stations/hibiya.html","船堀":"https://www.kotsu.metro.tokyo.jp/subway/stations/funabori.html","本郷三丁目":"https://www.kotsu.metro.tokyo.jp/subway/stations/hongo-sanchome.html","本所吾妻橋":"https://www.kotsu.metro.tokyo.jp/subway/stations/honjo-azumabashi.html","馬込":"https://www.kotsu.metro.tokyo.jp/subway/stations/magome.html","瑞江":"https://www.kotsu.metro.tokyo.jp/subway/stations/mizue.html","三田":"https://www.kotsu.metro.tokyo.jp/subway/stations/mita.html","目黒":"https://www.kotsu.metro.tokyo.jp/subway/stations/meguro.html","本蓮沼":"https://www.kotsu.metro.tokyo.jp/subway/stations/motohasunuma.html","本八幡":"https://www.kotsu.metro.tokyo.jp/subway/stations/motoyawata.html","森下":"https://www.kotsu.metro.tokyo.jp/subway/stations/morishita.html","門前仲町":"https://www.kotsu.metro.tokyo.jp/subway/stations/monzen-nakacho.html","代々木":"https://www.kotsu.metro.tokyo.jp/subway/stations/yoyogi.html","両国":"https://www.kotsu.metro.tokyo.jp/subway/stations/ryogoku.html","六本木":"https://www.kotsu.metro.tokyo.jp/subway/stations/roppongi.html","若松河田":"https://www.kotsu.metro.tokyo.jp/subway/stations/wakamatsu-kawada.html"};
+      const state = {
+        selectedFilters: [],
+        selected: STATIONS.find((s) => s.name === "渋谷") || STATIONS[0],
+        spinning: false,
+        urlMapLoaded: false,
+        metroUrlMap: {},
+        toeiUrlMap: EMBEDDED_TOEI_URL_MAP
+      };
+
+      const els = {
+        countLabel: document.getElementById("countLabel"),
+        rouletteName: document.getElementById("rouletteName"),
+        spinButton: document.getElementById("spinButton"),
+        toggleListButton: document.getElementById("toggleListButton"),
+        lineFilterList: document.getElementById("lineFilterList"),
+        clearAllFiltersButton: document.getElementById("clearAllFiltersButton"),
+        listPanel: document.getElementById("listPanel"),
+        listHeader: document.getElementById("listHeader"),
+        stationList: document.getElementById("stationList"),
+        stationLinkArea: document.getElementById("stationLinkArea"),
+        lineBadges: document.getElementById("lineBadges"),
+        mapLink: document.getElementById("mapLink"),
+        operationList: document.getElementById("operationList"),
+        noticeBox: document.getElementById("noticeBox")
+      };
+
+      function proxy(url) {
+        return PROXY_PREFIX + url.replace(/^https?:\/\//, "");
+      }
+
+      async function fetchText(url) {
+        const res = await fetch(proxy(url));
+        if (!res.ok) throw new Error("取得失敗: " + res.status);
+        return await res.text();
+      }
+
+      function normalizeName(name) {
+        return String(name || "")
+          .replace(/^title:\s*/i, "")
+          .replace(/駅$/u, "")
+          .replace(/\s+/g, "")
+          .replace(/ヶ/g, "ケ")
+          .replace(/ヵ/g, "カ")
+          .replace(/之/g, "ノ")
+          .replace(/麹/g, "麴")
+          .trim();
+      }
+
+      function renderNotice(message) {
+        if (!message) {
+          els.noticeBox.style.display = "none";
+          els.noticeBox.textContent = "";
+          return;
+        }
+        els.noticeBox.style.display = "block";
+        els.noticeBox.textContent = message;
+      }
+
+      function updateMapLink(station, addressText) {
+        const query = `${station.name}駅`;
+
+        const url = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+        els.mapLink.href = url;
+        els.mapLink.setAttribute("aria-disabled", "false");
+      }
+
+      function getSelectedFilterValues() {
+        return [...els.lineFilterList.querySelectorAll('input[type="checkbox"]:checked')].map((el) => el.value);
+      }
+
+      function getFilteredStations() {
+        const filters = state.selectedFilters;
+        if (!filters.length) return STATIONS;
+
+        const includeMetroAll = filters.includes("metro_all");
+        const includeToeiAll = filters.includes("toei_all");
+        const lineFilters = filters.filter((v) => v !== "metro_all" && v !== "toei_all");
+
+        return STATIONS.filter((station) => {
+          if (includeMetroAll && station.agencies.includes("東京メトロ")) return true;
+          if (includeToeiAll && station.agencies.includes("都営地下鉄")) return true;
+          return lineFilters.some((line) => station.lines.includes(line));
+        });
+      }
+
+      function filterLabel() {
+        if (!state.selectedFilters.length) return "全ての路線";
+        if (state.selectedFilters.length === 1) {
+          const map = {
+            metro_all: "東京メトロ全路線",
+            toei_all: "都営地下鉄全路線"
+          };
+          return map[state.selectedFilters[0]] || state.selectedFilters[0];
+        }
+        return `${state.selectedFilters.length}項目選択`;
+      }
+
+      function renderCount() {
+        const count = getFilteredStations().length;
+        els.countLabel.textContent = `${filterLabel()} / ${count}駅`;
+      }
+
+      function renderBadges(lines) {
+        els.lineBadges.innerHTML = "";
+        for (const line of lines) {
+          const span = document.createElement("span");
+          span.className = "badge";
+          span.textContent = line;
+          els.lineBadges.appendChild(span);
+        }
+      }
+
+      function renderOperationInfo(station) {
+        els.operationList.innerHTML = "";
+        for (const line of station.lines) {
+          const item = document.createElement("div");
+          item.className = "operation-item";
+
+          const linkEl = document.createElement("a");
+          linkEl.className = "operation-line";
+          linkEl.href = OPERATION_URLS[line] || (line.startsWith("都営") ? TOEI_STATUS_URL : METRO_STATUS_URL);
+          linkEl.target = "_blank";
+          linkEl.rel = "noreferrer";
+          linkEl.textContent = line;
+
+          item.appendChild(linkEl);
+          els.operationList.appendChild(item);
+        }
+      }
+
+      async function ensureOperationInfo(station) {
+        renderOperationInfo(station);
+      }
+
+      function fallbackLinkFor(station) {
+        if (station.agencies.includes("東京メトロ")) return METRO_INDEX_URL;
+        if (station.agencies.includes("都営地下鉄")) return TOEI_INDEX_URL;
+        return METRO_INDEX_URL;
+      }
+
+      function renderLinkArea(station) {
+        const key = normalizeName(station.name);
+        els.stationLinkArea.innerHTML = "";
+        els.stationLinkArea.className = "station-link-area";
+
+        const makeLink = (label, url) => {
+          const a = document.createElement("a");
+          a.className = "station-link-chip";
+          a.href = url;
+          a.target = "_blank";
+          a.rel = "noreferrer";
+          a.textContent = label;
+          return a;
+        };
+
+        const metroUrl = state.metroUrlMap[key];
+        const toeiUrl = state.toeiUrlMap[key];
+
+        if (station.agencies.includes("東京メトロ")) {
+          els.stationLinkArea.appendChild(
+            makeLink(
+              station.agencies.includes("都営地下鉄") ? `${station.name}（メトロ）` : station.name,
+              metroUrl || METRO_INDEX_URL
+            )
+          );
+        }
+
+        if (station.agencies.includes("都営地下鉄")) {
+          els.stationLinkArea.appendChild(
+            makeLink(
+              station.agencies.includes("東京メトロ") ? `${station.name}（都営）` : station.name,
+              toeiUrl || TOEI_INDEX_URL
+            )
+          );
+        }
+      }
+
+      function renderStation(station) {
+        state.selected = station;
+        els.rouletteName.textContent = station.name;
+        renderLinkArea(station);
+        renderBadges(station.lines);
+        renderOperationInfo(station);
+        updateMapLink(station, "");
+      }
+
+      function renderStationList() {
+        const filtered = [...getFilteredStations()].sort((a, b) => a.name.localeCompare(b.name, "ja"));
+        els.stationList.innerHTML = "";
+        els.listHeader.textContent = `駅名をタップすると、その駅の情報を表示します。該当 ${filtered.length} 駅`;
+
+        for (const station of filtered) {
+          const item = document.createElement("button");
+          item.type = "button";
+          item.className = "station-item";
+
+          const name = document.createElement("div");
+          name.className = "station-item-name";
+          name.textContent = station.name;
+
+          const lines = document.createElement("div");
+          lines.className = "station-item-lines";
+          lines.textContent = station.lines.join(" / ");
+
+          item.appendChild(name);
+          item.appendChild(lines);
+
+          item.addEventListener("click", async () => {
+            renderStation(station);
+            els.listPanel.hidden = true;
+            els.toggleListButton.textContent = "駅一覧を表示";
+            await ensureOperationInfo(station);
+          });
+
+          els.stationList.appendChild(item);
+        }
+      }
+
+      async function ensureUrlMap() {
+        if (state.urlMapLoaded) return;
+        try {
+          const metroText = await fetchText(METRO_INDEX_URL);
+          const metroRe = /\[([^\]]+?)\]\((https?:\/\/www\.tokyometro\.jp\/station\/[^)]+\/index\.html)\)/g;
+          for (const match of metroText.matchAll(metroRe)) {
+            const name = normalizeName(match[1]);
+            const url = match[2];
+            if (name && !state.metroUrlMap[name]) state.metroUrlMap[name] = url;
+          }
+        } catch (e) {
+          // ignore
+        }
+        state.urlMapLoaded = true;
+      }
+
+      function pickRandomStation() {
+        const candidates = getFilteredStations();
+        return candidates[Math.floor(Math.random() * candidates.length)];
+      }
+
+      async function spinRoulette() {
+        if (state.spinning) return;
+        const candidates = getFilteredStations();
+        if (!candidates.length) return;
+
+        state.spinning = true;
+        els.spinButton.disabled = true;
+        els.spinButton.textContent = "ルーレット中...";
+
+        const duration = 1800;
+        const interval = 75;
+        const started = Date.now();
+
+        await new Promise((resolve) => {
+          const timer = setInterval(() => {
+            const random = pickRandomStation();
+            els.rouletteName.textContent = random.name;
+            if (Date.now() - started >= duration) {
+              clearInterval(timer);
+              resolve();
+            }
+          }, interval);
+        });
+
+        const finalStation = pickRandomStation();
+        renderStation(finalStation);
+        await ensureOperationInfo(finalStation);
+
+        state.spinning = false;
+        els.spinButton.disabled = false;
+        els.spinButton.textContent = "ルーレットを回す";
+      }
+
+      async function init() {
+        await ensureUrlMap();
+        renderCount();
+        renderStation(state.selected);
+        renderStationList();
+        ensureOperationInfo(state.selected);
+
+        els.spinButton.addEventListener("click", spinRoulette);
+
+        els.lineFilterList.addEventListener("change", () => {
+          state.selectedFilters = getSelectedFilterValues();
+          renderCount();
+          renderStationList();
+          const filtered = getFilteredStations();
+          if (filtered.length) {
+            renderStation(filtered[0]);
+            ensureOperationInfo(filtered[0]);
+          }
+        });
+
+        els.clearAllFiltersButton.addEventListener("click", () => {
+          els.lineFilterList.querySelectorAll('input[type="checkbox"]').forEach((el) => {
+            el.checked = false;
+          });
+          state.selectedFilters = [];
+          renderCount();
+          renderStationList();
+          const filtered = getFilteredStations();
+          if (filtered.length) {
+            renderStation(filtered[0]);
+            ensureOperationInfo(filtered[0]);
+          }
+        });
+
+        els.toggleListButton.addEventListener("click", () => {
+          const isHidden = els.listPanel.hidden;
+          els.listPanel.hidden = !isHidden;
+          els.toggleListButton.textContent = isHidden ? "駅一覧を閉じる" : "駅一覧を表示";
+        });
+      }
+
+      init();
+    </script>
+  </body>
+</html>
